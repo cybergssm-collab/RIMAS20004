@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عملاق الصحراء Informatique</title>
+    
+    <!-- الأيقونة المفضلة -->
+    <link id="dynamic-favicon" rel="icon" type="image/jpeg" href="1000114161_2.jpg">
+
+    <!-- مكتبات التصميم والأيقونات -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- مكتبات الرسوميات والتصدير -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        /* المتغيرات الأساسية */
+        :root { 
+            --bg-color: #f4f6f9; --card-bg: #ffffff; --primary: #198754; 
+            --secondary: #146c43; --accent: #c0392b; --text-color: #2c3e50;
+            --success: #198754; --danger: #dc3545; --warning: #ffc107; 
+            --border: #e2e8f0;
+        }
+
+        /* الوضع الليلي */
+        body.dark-mode { 
+            --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; 
+            --primary: #198754; --secondary: #3b82f6; --border: #334155;
+        }
+
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            font-family: 'Tajawal', sans-serif; 
+            transition: background-color 0.3s, color 0.3s; 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100dvh; 
+            overflow: hidden; 
+        }
+        
+        /* شاشة تسجيل الدخول */
+        #authOverlay { position: fixed; inset: 0; background-color: #f8f9fa; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .auth-title { color: #198754; font-size: 1.8rem; font-weight: bold; margin-bottom: 25px; }
+        .auth-box { background: #ffffff; padding: 40px 30px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 1px solid var(--border);}
+        .auth-box h4 { color: #333333; font-weight: bold; font-size: 1.4rem; margin-bottom: 25px; }
+        .auth-box input { background: #ffffff; color: #333333; border: 1px solid #d1d5db; padding: 15px; margin-bottom: 20px; border-radius: 8px; width: 100%; text-align: center; font-size: 1.1rem; }
+        .auth-box input:focus { border-color: #198754; outline: none; box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.2); }
+        .auth-box button { background-color: #198754; color: white; border: none; padding: 15px; border-radius: 8px; width: 100%; font-weight: bold; font-size: 1.2rem; cursor: pointer; transition: 0.3s; }
+        .auth-box button:hover { background-color: #146c43; }
+
+        /* الشريط العلوي */
+        .topbar { 
+            height: 70px; 
+            background: var(--card-bg); 
+            border-bottom: 1px solid var(--border); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 0 25px; 
+            z-index: 90; 
+            flex-shrink: 0;
+        }
+        .topbar-logo { height: 50px; border-radius: 8px; object-fit: contain; background: white; padding: 2px;}
+        
+        .top-btn { background: none; border: none; font-size: 1.3rem; color: var(--text-color); position: relative; cursor: pointer; transition: 0.2s; padding: 5px 10px;}
+        .top-btn:hover { color: var(--primary); }
+        .badge-notif { position: absolute; top: -2px; right: -2px; font-size: 0.6rem; padding: 3px 5px; border-radius: 50%; background: var(--danger); color: white;}
+
+        /* القائمة الأفقية العلوية (المصححة للتمرير) */
+        .top-nav-menu {
+            display: flex;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto; 
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch; /* تمرير سلس جداً على الهاتف */
+            flex-shrink: 0;
+        }
+        
+        /* شريط تمرير القائمة الأفقية */
+        .top-nav-menu::-webkit-scrollbar { height: 6px; }
+        .top-nav-menu::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .top-nav-menu::-webkit-scrollbar-track { background: transparent; }
+        
+        .nav-item { 
+            padding: 15px 20px; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            border-bottom: 3px solid transparent; 
+            transition: 0.2s; 
+            font-weight: 600; 
+            color: var(--text-color);
+            flex: 0 0 auto; /* هذا السطر يمنع انضغاط العناصر ويسمح بالتمرير */
+            user-select: none; 
+        }
+        .nav-item:hover, .nav-item.active { 
+            background: rgba(25, 135, 84, 0.05); 
+            color: var(--primary); 
+            border-bottom-color: var(--primary); 
+        }
+        
+        /* المحتوى الرئيسي */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-color);}
+        .content-area { flex: 1; overflow-y: auto; padding: 25px; }
+        
+        /* البطاقات والجداول */
+        .card { background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(0,0,0,0.02); margin-bottom: 20px; color: var(--text-color); }
+        .nav-tabs .nav-link { color: var(--text-color); font-weight: bold; cursor: pointer; }
+        .nav-tabs .nav-link.active { color: var(--primary); border-bottom: 3px solid var(--primary); background: transparent; border-top: none; border-left: none; border-right: none;}
+        
+        /* التذييل */
+        footer { text-align: center; padding: 15px; font-size: 0.85rem; border-top: 1px solid var(--border); background: var(--card-bg); font-weight: bold; flex-shrink: 0;}
+
+        /* سكرول بار المحتوى */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body onload="initSystem()">
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="authOverlay">
+        <img src="1000114161_2.jpg" alt="Logo" style="height: 120px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+        <div class="auth-title">نظام الإدارة - عملاق الصحراء</div>
+        <div class="auth-box">
+            <h4>تسجيل الدخول</h4>
+            <input type="password" id="loginPass" placeholder="أدخل كلمة المرور..." autofocus onkeypress="if(event.key==='Enter') login()">
+            <button onclick="login()">دخول النظام 🔒</button>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي -->
+    <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+            <img src="1000114161_2.jpg" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3050/3050209.png'" class="topbar-logo" alt="Logo">
+            <h5 class="fw-bold m-0 d-none d-md-block text-primary" id="uiStoreName">عملاق الصحراء Informatique</h5>
+            <span id="clock" class="fw-bold text-muted border-start ps-3 ms-2" style="font-family: monospace; font-size: 1.1rem; direction: ltr;">00:00:00</span>
+            <script>
+                setInterval(() => {
+                    const clk = document.getElementById('clock');
+                    if (clk) clk.innerText = new Date().toLocaleTimeString('en-US', { hour12: false });
+                }, 1000);
+            </script>
+        </div>
+        <div class="d-flex gap-3 align-items-center">
+            <button class="top-btn d-none d-md-inline" title="اختصارات لوحة المفاتيح" onclick="alert('الاختصارات:\nAlt+1: الرئيسية\nAlt+2: الكاشير\nAlt+3: المخزون\nAlt+L: قفل التطبيق')"><i class="fa-regular fa-keyboard"></i></button>
+            <button class="top-btn" onclick="toggleTheme()" title="فاتح/ليلي"><i class="fa-solid fa-circle-half-stroke"></i></button>
+            <button class="top-btn" data-bs-toggle="offcanvas" data-bs-target="#notifCanvas">
+                <i class="fa-regular fa-bell"></i><span class="badge-notif" id="notifCount">0</span>
+            </button>
+            <div class="border-start ps-3 ms-2 d-flex align-items-center gap-2 cursor-pointer" onclick="openPage('settings', document.querySelector('.nav-item:nth-last-child(2)'))">
+                <div class="text-end d-none d-md-block">
+                    <div class="fw-bold" style="font-size: 0.85rem;">المدير العام</div>
+                    <div class="text-success" style="font-size: 0.7rem;">● متصل</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- القائمة الأفقية العلوية (قابلة للتمرير باللمس والفأرة) -->
+    <nav class="top-nav-menu" id="topNavMenu">
+        <div class="nav-item active" onclick="openPage('dashboard', this)" title="Alt+1"><i class="fa-solid fa-chart-pie"></i> لوحة القيادة</div>
+        <div class="nav-item" onclick="openPage('pos', this)" title="Alt+2"><i class="fa-solid fa-cash-register text-success"></i> نقطة البيع (الكاشير)</div>
+        <div class="nav-item" onclick="openPage('inventory', this)" title="Alt+3"><i class="fa-solid fa-boxes-stacked text-warning"></i> إدارة المخزون</div>
+        <div class="nav-item" onclick="openPage('debts', this)"><i class="fa-solid fa-hand-holding-dollar text-danger"></i> إدارة الديون</div>
+        <div class="nav-item" onclick="openPage('finance', this)"><i class="fa-solid fa-wallet text-primary"></i> المالية والأرباح</div>
+        <div class="nav-item" onclick="openPage('crm', this)"><i class="fa-solid fa-users text-info"></i> العملاء والموردين</div>
+        <div class="nav-item" onclick="openPage('reports', this)"><i class="fa-solid fa-file-contract text-secondary"></i> السجلات والتقارير</div>
+        <div class="nav-item" onclick="openPage('settings', this)"><i class="fa-solid fa-gear"></i> الإعدادات</div>
+        <div class="nav-item text-danger" onclick="lockApp()"><i class="fa-solid fa-lock"></i> قفل التطبيق</div>
+    </nav>
+
+    <!-- الواجهة الرئيسية -->
+    <main class="main-wrapper">
+        <!-- منطقة المحتوى -->
+        <div class="content-area" id="app-content"></div>
+
+        <!-- التذييل -->
+        <footer>
+            <div class="d-flex justify-content-between px-4">
+                <span><i class="fa-solid fa-shield-check text-success"></i> عملاق الصحراء ERP v5.0 | نظام محمي</span>
+                <span>جميع الحقوق محفوظة &copy; <span id="footerYear"></span></span>
+            </div>
+        </footer>
+    </main>
+
+    <!-- مركز الإشعارات -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="notifCanvas" style="background: var(--card-bg); color: var(--text-color);">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="fw-bold"><i class="fa-solid fa-bell text-warning"></i> مركز الإشعارات</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body" id="notifList"></div>
+    </div>
+
+    <!-- التنبيهات السريعة (Toasts) -->
+    <div id="toast-container" style="position:fixed; bottom:60px; left:25px; z-index:9999; display:flex; flex-direction:column; gap:10px;"></div>
+
+    <!-- حاوية الطباعة -->
+    <div id="print-area" style="display:none;"></div>
+
+    <script>
+        // ================== تهيئة قاعدة البيانات ==================
+        let defaultDB = {
+            settings: { name: 'عملاق الصحراء Informatique', logo: '1000114161_2.jpg', currency: 'دج', target: 50000, lang: 'ar' },
+            products: [], sales: [], purchases: [], debts: [], expenses: [], returns: [],
+            customers: [], suppliers: [], employees: [],
+            logs_activity: [], logs_delete: [], logs_edit: [],
+            posCart: []
+        };
+        
+        let db = Object.assign({}, defaultDB); 
+        
+        try {
+            let localData = localStorage.getItem('emlaq_system_db_v5'); 
+            if(localData) {
+                let parsed = JSON.parse(localData);
+                db = { ...defaultDB, ...parsed }; 
+                ['products', 'sales', 'debts', 'logs_activity', 'logs_delete', 'logs_edit', 'posCart'].forEach(key => {
+                    if (!Array.isArray(db[key])) db[key] = [];
+                });
+            }
+        } catch(e) { console.error("خطأ في قراءة البيانات، تم تفعيل الوضع الافتراضي"); }
+
+        let inactivityTimer;
+
+        // ================== دوال النظام الأساسية ==================
+        function saveDB() { 
+            try {
+                localStorage.setItem('emlaq_system_db_v5', JSON.stringify(db)); 
+                checkNotifications(); 
+            } catch(e) { console.error("خطأ في الحفظ"); }
+        }
+        
+        function initSystem() {
+            try {
+                let footerY = document.getElementById('footerYear');
+                if(footerY) footerY.innerText = new Date().getFullYear();
+                
+                if(localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+                
+                if(sessionStorage.getItem('auth') === 'true') {
+                    document.getElementById('authOverlay').style.display = 'none';
+                    openPage('dashboard', document.querySelector('.top-nav-menu .nav-item.active'));
+                    checkNotifications();
+                    resetTimer();
+                }
+            } catch(error) { console.error("خطأ في بدء النظام"); }
+        }
+
+        function login() {
+            let p = document.getElementById('loginPass').value;
+            if(p === '1984bms' || p === '123') { 
+                sessionStorage.setItem('auth', 'true');
+                document.getElementById('authOverlay').style.display = 'none'; 
+                
+                openPage('dashboard', document.querySelector('.top-nav-menu .nav-item.active')); 
+                showToast('تم دخول النظام بنجاح');
+                logActivity('تسجيل دخول للنظام');
+                resetTimer();
+            } else { 
+                showToast('كلمة المرور خاطئة!', 'error'); 
+                document.getElementById('loginPass').value = ''; 
+            }
+        }
+
+        function lockApp() { 
+            sessionStorage.removeItem('auth'); 
+            document.getElementById('authOverlay').style.display = 'flex'; 
+            let passInput = document.getElementById('loginPass');
+            if(passInput) { passInput.value = ''; passInput.focus(); }
+        }
+
+        window.onload = resetTimer; document.onmousemove = resetTimer; document.onkeypress = resetTimer;
+        function resetTimer() { clearTimeout(inactivityTimer); inactivityTimer = setTimeout(lockApp, 900000); } 
+
+        document.addEventListener('keydown', (e) => {
+            if(e.altKey && e.key === '1') openPage('dashboard');
+            if(e.altKey && e.key === '2') openPage('pos');
+            if(e.altKey && e.key === '3') openPage('inventory');
+            if(e.altKey && e.key.toLowerCase() === 'l') lockApp();
+        });
+
+        function toggleTheme() { 
+            document.body.classList.toggle('dark-mode'); 
+            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light'); 
+            if(document.getElementById('salesChart')) {
+                openPage('dashboard', document.querySelector('.top-nav-menu .nav-item.active')); 
+            }
+        }
+
+        function showToast(msg, type='success') {
+            const container = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            let bg = type === 'success' ? 'var(--success)' : (type==='error'?'var(--danger)':'var(--secondary)');
+            t.className = 'p-3 text-white rounded shadow d-flex align-items-center gap-2';
+            t.style.background = bg; t.style.animation = 'fadeIn 0.3s forwards';
+            t.innerHTML = `<i class="fa-solid ${type==='success'?'fa-check':(type==='error'?'fa-xmark':'fa-info')}"></i> ${msg}`;
+            container.appendChild(t); setTimeout(() => { t.style.opacity=0; setTimeout(()=>t.remove(),300); }, 3000);
+        }
+
+        function checkNotifications() {
+            let notifs = [];
+            db.products.forEach(p => { 
+                if(p.qty === 0) notifs.push({icon:'fa-box-open text-danger', msg:`نفد المخزون: ${p.name}`}); 
+                else if(p.qty <= 5) notifs.push({icon:'fa-triangle-exclamation text-warning', msg:`أوشك على النفاد: ${p.name} (${p.qty})`}); 
+            });
+            db.debts.forEach(d => { if(d.amount >= 10000) notifs.push({icon:'fa-money-bill text-danger', msg:`دين مستحق على ${d.name}: ${d.amount} دج`}); });
+            
+            let badge = document.getElementById('notifCount');
+            if(badge) badge.innerText = notifs.length;
+            
+            let list = document.getElementById('notifList');
+            if(list) list.innerHTML = notifs.map(n => `<div class="p-3 border-bottom d-flex gap-3"><i class="fa-solid ${n.icon} mt-1 fs-5"></i><div class="small fw-bold">${n.msg}</div></div>`).join('') || '<div class="p-4 text-center text-muted">لا توجد إشعارات</div>';
+        }
+
+        function logActivity(msg) { db.logs_activity.unshift({ date: new Date().toLocaleString(), msg }); if(db.logs_activity.length>100) db.logs_activity.pop(); saveDB(); }
+        function logEdit(msg) { db.logs_edit.unshift({ date: new Date().toLocaleString(), msg }); saveDB(); }
+        function logDelete(msg) { db.logs_delete.unshift({ date: new Date().toLocaleString(), msg }); saveDB(); }
+
+        // ================== الموجه (Router) وإدارة الصفحات ==================
+        function openPage(page, el=null) {
+            try {
+                if(el) { document.querySelectorAll('.top-nav-menu .nav-item').forEach(i=>i.classList.remove('active')); el.classList.add('active'); }
+                const app = document.getElementById('app-content');
+
+                if(page === 'dashboard') {
+                    let sTotal = db.sales.reduce((a,b)=>a+b.amount,0);
+                    let pTotal = db.sales.reduce((a,b)=>a+(b.profit||0),0);
+                    let prog = Math.min((sTotal / (db.settings.target||1))*100, 100).toFixed(1);
+                    
+                    app.innerHTML = `
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h4 class="fw-bold"><i class="fa-solid fa-chart-line text-primary"></i> الإحصائيات الشاملة</h4>
+                            <button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> طباعة التقرير</button>
+                        </div>
+                        
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3"><div class="card p-3 border-bottom border-primary border-4 text-center"><h6>إجمالي المبيعات</h6><h3 class="text-primary fw-bold">${sTotal} ${db.settings.currency}</h3></div></div>
+                            <div class="col-md-3"><div class="card p-3 border-bottom border-success border-4 text-center"><h6>الأرباح الصافية</h6><h3 class="text-success fw-bold">${pTotal} ${db.settings.currency}</h3></div></div>
+                            <div class="col-md-3"><div class="card p-3 border-bottom border-warning border-4 text-center"><h6>أنواع المنتجات</h6><h3 class="text-warning fw-bold">${db.products.length}</h3></div></div>
+                            <div class="col-md-3"><div class="card p-3 border-bottom border-danger border-4 text-center"><h6>الديون العالقة</h6><h3 class="text-danger fw-bold">${db.debts.reduce((a,b)=>a+b.amount,0)}</h3></div></div>
+                        </div>
+
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-8">
+                                <div class="card p-3 h-100">
+                                    <h6><i class="fa-solid fa-chart-bar text-primary"></i> رسم بياني (محاكاة أسبوعية)</h6>
+                                    <div style="height: 200px; width: 100%;"><canvas id="salesChart"></canvas></div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card p-3 mb-3 bg-light text-dark border-0 border-start border-danger border-5">
+                                    <h6><i class="fa-solid fa-bullseye text-danger"></i> الهدف الشهري (${db.settings.target})</h6>
+                                    <div class="progress mt-2" style="height:20px;"><div class="progress-bar bg-success progress-bar-striped progress-bar-animated" style="width:${prog}%">${prog}%</div></div>
+                                </div>
+                                <div class="card p-3" style="max-height: 250px; overflow-y:auto;">
+                                    <h6><i class="fa-solid fa-star text-warning"></i> الأكثر مبيعاً</h6>
+                                    <ul class="list-group list-group-flush">${db.products.sort((a,b)=>(b.sold||0)-(a.sold||0)).slice(0,5).map(p=>`<li class="list-group-item bg-transparent d-flex justify-content-between px-0"><span>${p.name}</span><span class="badge bg-primary rounded-pill">${p.sold||0}</span></li>`).join('') || '<li class="list-group-item text-muted px-0">لا يوجد بيانات</li>'}</ul>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    setTimeout(() => {
+                        try {
+                            if(typeof Chart !== 'undefined') {
+                                const ctx = document.getElementById('salesChart');
+                                if(ctx) {
+                                    if(window.mainChartInstance) window.mainChartInstance.destroy();
+                                    let isDark = document.body.classList.contains('dark-mode');
+                                    let tColor = isDark ? '#fff' : '#333';
+                                    window.mainChartInstance = new Chart(ctx, { 
+                                        type: 'bar', 
+                                        data: { labels: ['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','اليوم'], datasets: [{ label: 'المبيعات', data: [0,0,0,0,0,0,sTotal], backgroundColor: '#198754' }] }, 
+                                        options: {responsive:true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tColor } } }, scales: { x: { ticks: { color: tColor } }, y: { ticks: { color: tColor } } }} 
+                                    });
+                                }
+                            }
+                        } catch(e) {}
+                    }, 200);
+                }
+                
+                else if(page === 'pos') {
+                    app.innerHTML = `
+                        <div class="row h-100 g-3">
+                            <div class="col-md-8 d-flex flex-column">
+                                <div class="card p-3 mb-2 border-top border-success border-4">
+                                    <div class="d-flex gap-2">
+                                        <input type="text" id="posInput" class="form-control form-control-lg" placeholder="مرر الباركود أو ابحث بالاسم..." onkeypress="if(event.key==='Enter') addPosItem()" list="posList" autofocus>
+                                        <datalist id="posList">${db.products.map(p=>`<option value="${p.barcode!=='-'?p.barcode:p.name}">${p.name} - ${p.price}</option>`).join('')}</datalist>
+                                        <button class="btn btn-dark fs-5" onclick="addPosItem()"><i class="fa-solid fa-plus"></i></button>
+                                    </div>
+                                </div>
+                                <div class="card flex-grow-1 p-0 overflow-auto">
+                                    <table class="table text-center m-0 align-middle"><thead class="table-light sticky-top"><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th><th>إلغاء</th></tr></thead><tbody id="posTable"></tbody></table>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card p-4 text-center h-100 bg-light">
+                                    <h5 class="text-muted">الإجمالي العام</h5>
+                                    <h1 class="display-4 fw-bold text-success" id="posTotalDisplay">0</h1>
+                                    <div class="input-group mt-3 mb-4"><span class="input-group-text">خصم %</span><input type="number" id="posDiscount" class="form-control" value="0" onchange="renderPos()" min="0" max="100"></div>
+                                    <button class="btn btn-success btn-lg w-100 mb-2 fw-bold" onclick="checkoutPos(false)"><i class="fa-solid fa-money-bill"></i> دفع وإصدار فاتورة</button>
+                                    <button class="btn btn-warning btn-lg w-100 mb-2 fw-bold" onclick="checkoutPos(true)"><i class="fa-solid fa-book"></i> تسجيل كـ دين</button>
+                                    <button class="btn btn-outline-danger w-100 mt-auto" onclick="db.posCart=[]; renderPos();"><i class="fa-solid fa-trash"></i> إفراغ السلة</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    renderPos();
+                }
+
+                else if(page === 'inventory') {
+                    app.innerHTML = `
+                        <div class="d-flex justify-content-between mb-3">
+                            <h4 class="fw-bold"><i class="fa-solid fa-boxes-stacked text-warning"></i> إدارة المخزون</h4>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-success" onclick="exportExcel('products', 'المخزون')"><i class="fa-solid fa-file-excel"></i> إكسيل</button>
+                                <button class="btn btn-danger" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                            </div>
+                        </div>
+
+                        <ul class="nav nav-tabs mb-3" id="invTabs">
+                            <li class="nav-item"><a class="nav-link active" onclick="renderInvView('all', this)">البحث والفلترة</a></li>
+                            <li class="nav-item"><a class="nav-link" onclick="renderInvView('add', this)">إضافة سلعة جديدة</a></li>
+                            <li class="nav-item"><a class="nav-link text-warning" onclick="renderInvView('low', this)">النواقص</a></li>
+                        </ul>
+                        
+                        <div id="invContent" class="card p-3"></div>
+                    `;
+                    renderInvView('all', document.querySelector('#invTabs .active'));
+                }
+
+                // قسم إدارة الديون المطور (الاسم، الهاتف، المبلغ، الوصف)
+                else if(page === 'debts') {
+                    app.innerHTML = `
+                        <div class="d-flex justify-content-between mb-3">
+                            <h4 class="fw-bold"><i class="fa-solid fa-hand-holding-dollar text-danger"></i> إدارة ديون الزبائن</h4>
+                        </div>
+                        <div class="row g-4">
+                            <div class="col-md-4">
+                                <div class="card p-4 border-top border-danger border-4">
+                                    <h5 class="fw-bold mb-4">إضافة دين جديد</h5>
+                                    <input type="text" id="debtName" class="form-control mb-3" placeholder="اسم الدائن / الزبون">
+                                    <input type="text" id="debtPhone" class="form-control mb-3" placeholder="رقم الهاتف">
+                                    <input type="number" id="debtAmount" class="form-control mb-3" placeholder="المبلغ (دج)">
+                                    <textarea id="debtDesc" class="form-control mb-4" rows="2" placeholder="وصف الدين (على ماذا؟)"></textarea>
+                                    <button class="btn btn-danger w-100 fw-bold" onclick="addNewDebt()"><i class="fa-solid fa-plus"></i> إضافة الدين</button>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="card p-4 h-100">
+                                    <div class="d-flex justify-content-between mb-3">
+                                        <input type="text" class="form-control w-50" placeholder="بحث عن زبون محدد..." onkeyup="filterTable('debtsTbl', this.value)">
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table text-center align-middle" id="debtsTbl">
+                                            <thead class="table-light"><tr><th>الاسم</th><th>الهاتف</th><th>الوصف</th><th>التاريخ</th><th>المبلغ المستحق</th><th>إجراء</th></tr></thead>
+                                            <tbody>
+                                                ${db.debts.map((d,i)=>`<tr>
+                                                    <td class="fw-bold">${d.name}</td>
+                                                    <td>${d.phone || '-'}</td>
+                                                    <td class="small text-muted">${d.desc || '-'}</td>
+                                                    <td>${d.date}</td>
+                                                    <td class="text-danger fw-bold">${d.amount} ${db.settings.currency}</td>
+                                                    <td><button class="btn btn-sm btn-success" onclick="payDebt(${i})"><i class="fa-solid fa-check"></i> تسديد</button></td>
+                                                </tr>`).join('') || '<tr><td colspan="6" class="text-muted p-4">لا توجد ديون مسجلة حالياً</td></tr>'}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                else if(page === 'finance' || page === 'crm' || page === 'reports' || page === 'settings') {
+                    app.innerHTML = getPageHTML(page);
+                    if(page === 'finance') renderFinance('profit', document.querySelector('.nav-link.active')); 
+                    if(page === 'crm') renderCRM('customers', document.querySelector('.nav-link.active'));
+                    if(page === 'reports') renderReport('sales', document.querySelector('.nav-link.active'));
+                }
+
+            } catch (err) { console.error("خطأ في فتح الصفحة", err); }
+        }
+
+        function getPageHTML(page) {
+            if(page === 'finance') return `<h4 class="fw-bold mb-3"><i class="fa-solid fa-wallet text-primary"></i> المالية والأرباح</h4><ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link active" onclick="renderFinance('profit', this)">الربح والخسارة</a></li></ul><div id="finContent" class="card p-4"></div>`;
+            if(page === 'crm') return `<h4 class="fw-bold mb-3"><i class="fa-solid fa-users text-info"></i> إدارة العلاقات (CRM)</h4><ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link active" onclick="renderCRM('customers', this)">العملاء والموردين</a></li></ul><div id="crmContent" class="card p-4"></div>`;
+            if(page === 'reports') return `<h4 class="fw-bold mb-3"><i class="fa-solid fa-file-contract text-secondary"></i> السجلات والتقارير</h4><ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link active" onclick="renderReport('sales', this)">المبيعات</a></li><li class="nav-item"><a class="nav-link" onclick="renderReport('activity', this)">النشاطات</a></li></ul><div id="repContent" class="card p-3" style="max-height: 60vh; overflow-y:auto;"></div>`;
+            if(page === 'settings') return `<h4 class="fw-bold mb-4"><i class="fa-solid fa-gear"></i> الإعدادات والتخصيص</h4><div class="row g-4"><div class="col-md-6"><div class="card p-4 h-100 border-top border-primary border-4"><h5 class="fw-bold"><i class="fa-solid fa-store"></i> المتجر</h5><label>الاسم</label><input type="text" id="setStoreName" class="form-control mb-2" value="${db.settings.name}"><label>رابط الشعار</label><input type="text" id="setLogo" class="form-control mb-2" value="${db.settings.logo}"><label>العملة</label><input type="text" id="setCurr" class="form-control mb-2" value="${db.settings.currency}"><button class="btn btn-primary w-100 mt-2" onclick="saveSystemSettings()">تطبيق الإعدادات</button></div></div><div class="col-md-6"><div class="card p-4 mb-3 border-top border-success border-4"><h5 class="fw-bold"><i class="fa-solid fa-database"></i> النسخ الاحتياطي</h5><button class="btn btn-dark w-100 mb-2" onclick="backupSystem()"><i class="fa-solid fa-download"></i> تصدير (JSON)</button><label class="small mt-2">استعادة بيانات:</label><input type="file" class="form-control mb-2" accept=".json" onchange="restoreSystem(event)"></div><div class="card p-4 border-top border-danger border-4"><button class="btn btn-outline-danger w-100 fw-bold" onclick="if(confirm('تأكيد الحذف الشامل؟')) { localStorage.removeItem('emlaq_system_db_v5'); location.reload(); }"><i class="fa-solid fa-trash"></i> تصفير النظام</button></div></div></div>`;
+        }
+
+        // ================== دوال إدارة الديون ==================
+        function addNewDebt() {
+            let n = document.getElementById('debtName').value.trim();
+            let p = document.getElementById('debtPhone').value.trim() || '-';
+            let a = parseFloat(document.getElementById('debtAmount').value);
+            let d = document.getElementById('debtDesc').value.trim() || '-';
+
+            if(!n || isNaN(a)) { showToast('يجب إدخال الاسم والمبلغ!','error'); return; }
+
+            db.debts.push({ id: Date.now(), name: n, phone: p, amount: a, desc: d, date: new Date().toLocaleDateString('ar-DZ') });
+            logActivity(`إضافة دين جديد لـ: ${n}`);
+            saveDB();
+            showToast('تم تسجيل الدين بنجاح');
+            openPage('debts', document.querySelector('.top-nav-menu .nav-item:nth-child(4)')); 
+        }
+
+        function payDebt(index) {
+            if(confirm('هل تم تسديد هذا الدين بالكامل؟')) {
+                let d = db.debts[index];
+                logActivity(`تسديد دين من: ${d.name} بقيمة ${d.amount}`);
+                db.debts.splice(index, 1);
+                saveDB();
+                openPage('debts', document.querySelector('.top-nav-menu .nav-item:nth-child(4)'));
+                showToast('تم تسديد الدين بنجاح');
+            }
+        }
+
+        // ================== دوال فرعية للمخزون والكاشير ==================
+        function renderInvView(view, el) {
+            document.querySelectorAll('#invTabs .nav-link').forEach(l=>l.classList.remove('active')); el.classList.add('active');
+            let c = document.getElementById('invContent');
+            if(view === 'add') {
+                c.innerHTML = `<div class="row g-2">
+                    <div class="col-md-3"><input type="text" id="pBar" class="form-control" placeholder="باركود (اختياري)"></div>
+                    <div class="col-md-3"><input type="text" id="pName" class="form-control" placeholder="الاسم (إجباري)"></div>
+                    <div class="col-md-2"><input type="number" id="pCost" class="form-control" placeholder="تكلفة الشراء"></div>
+                    <div class="col-md-2"><input type="number" id="pPrice" class="form-control" placeholder="سعر البيع"></div>
+                    <div class="col-md-2"><input type="number" id="pQty" class="form-control" placeholder="الكمية"></div>
+                    <div class="col-12 mt-2"><button class="btn btn-success w-100 fw-bold" onclick="addProduct()"><i class="fa-solid fa-plus"></i> إضافة السلعة</button></div>
+                </div>`;
+            } else {
+                let arr = db.products;
+                if(view==='low') arr = arr.filter(p=>p.qty>0 && p.qty<=5);
+                
+                c.innerHTML = `
+                    <div class="d-flex justify-content-between mb-3 gap-2">
+                        <input type="text" class="form-control w-50" placeholder="بحث بالاسم أو الباركود..." onkeyup="filterTable('invTbl', this.value)">
+                        <button class="btn btn-outline-secondary" onclick="window.print()"><i class="fa-solid fa-tags"></i> ملصقات الباركود</button>
+                    </div>
+                    <table class="table text-center align-middle" id="invTbl">
+                        <thead class="table-light"><tr><th>باركود</th><th>المنتج</th><th>شراء</th><th>بيع</th><th>الكمية</th><th>إجراء</th></tr></thead>
+                        <tbody>${arr.map((p,i)=>`<tr><td>${p.barcode}</td><td class="fw-bold">${p.name}</td><td>${p.cost}</td><td>${p.price}</td><td><span class="badge ${p.qty===0?'bg-danger':(p.qty<=5?'bg-warning text-dark':'bg-success')}">${p.qty}</span></td><td><button class="btn btn-sm btn-danger" onclick="deleteProduct(${i}, '${p.name}')"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="6" class="text-muted p-4">لا يوجد بيانات</td></tr>'}</tbody>
+                    </table>
+                `;
+            }
+        }
+
+        function addProduct() {
+            let n = document.getElementById('pName').value.trim();
+            let pr = parseFloat(document.getElementById('pPrice').value);
+            if(!n || isNaN(pr)) { showToast('الاسم والسعر مطلوبان!','error'); return; }
+            
+            db.products.push({ barcode: document.getElementById('pBar').value.trim() || '-', name: n, cost: parseFloat(document.getElementById('pCost').value) || 0, price: pr, qty: parseInt(document.getElementById('pQty').value) || 1, sold: 0 });
+            logActivity(`إضافة منتج: ${n}`); saveDB(); showToast('تم الحفظ'); renderInvView('add', document.querySelector('#invTabs .nav-link:nth-child(2)'));
+        }
+        function deleteProduct(index, name) {
+            if(confirm(`تأكيد حذف ${name}؟`)) { db.products.splice(index, 1); logDelete(`حذف: ${name}`); saveDB(); renderInvView('all', document.querySelector('#invTabs .active')); showToast('تم الحذف'); }
+        }
+
+        function addPosItem() {
+            let val = document.getElementById('posInput').value.trim(); if(!val) return;
+            let p = db.products.find(x => x.barcode === val || x.name === val);
+            if(!p) { showToast('غير موجود!','error'); document.getElementById('posInput').value=''; return; }
+            
+            let item = db.posCart.find(x => x.name === p.name);
+            if(item) { if (p.qty > item.qty) { item.qty++; } else { showToast('الكمية لا تكفي!','error'); } } 
+            else { if (p.qty > 0) { db.posCart.push({...p, qty: 1}); } else { showToast('نفدت الكمية!','error'); } }
+            document.getElementById('posInput').value = ''; renderPos();
+        }
+        function updateCartQty(index, amount) {
+            let item = db.posCart[index]; let p = db.products.find(x => x.name === item.name);
+            if(amount === 1 && p && p.qty > item.qty) { item.qty++; } else if (amount === -1 && item.qty > 1) { item.qty--; } 
+            renderPos();
+        }
+        function renderPos() {
+            let total = db.posCart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            let discount = parseFloat(document.getElementById('posDiscount').value) || 0;
+            
+            document.getElementById('posTable').innerHTML = db.posCart.map((c, i) => `<tr><td class="fw-bold">${c.name}</td><td>${c.price}</td><td><button class="btn btn-sm btn-light border" onclick="updateCartQty(${i}, -1)">-</button> <span class="mx-2 fw-bold">${c.qty}</span> <button class="btn btn-sm btn-light border" onclick="updateCartQty(${i}, 1)">+</button></td><td class="fw-bold text-primary">${c.price * c.qty}</td><td><button class="btn btn-sm text-danger" onclick="db.posCart.splice(${i},1); renderPos()"><i class="fa-solid fa-xmark"></i></button></td></tr>`).join('') || '<tr><td colspan="5" class="text-muted p-4">السلة فارغة</td></tr>';
+            let finalTotal = total - (total * (discount / 100));
+            document.getElementById('posTotalDisplay').innerText = finalTotal.toLocaleString() + ' ' + db.settings.currency;
+        }
+        function checkoutPos(isDebt) {
+            if(db.posCart.length === 0) return showToast('السلة فارغة!', 'error');
+            let totalBefore = db.posCart.reduce((s, i) => s + (i.price * i.qty), 0);
+            let tCost = db.posCart.reduce((s, i) => s + ((i.cost || 0) * i.qty), 0);
+            let d = parseFloat(document.getElementById('posDiscount').value) || 0;
+            let fTotal = totalBefore - (totalBefore * (d / 100));
+
+            if(isDebt) { 
+                let cName = prompt('أدخل اسم الزبون للدين:'); 
+                if(!cName) return;
+                
+                db.debts.push({ 
+                    id: Date.now(), 
+                    name: cName, 
+                    phone: '-', 
+                    desc: 'مشتريات من الكاشير', 
+                    amount: fTotal, 
+                    date: new Date().toLocaleDateString('ar-DZ') 
+                }); 
+            }
+            
+            db.posCart.forEach(c => { let p = db.products.find(x => x.name === c.name); if(p) { p.qty -= c.qty; p.sold = (p.sold || 0) + c.qty; }});
+            db.sales.push({ amount: fTotal, profit: fTotal - tCost, date: new Date().toLocaleString('ar-DZ') });
+            logActivity(`بيع: ${fTotal}`); saveDB(); showToast('عملية ناجحة'); printInvoice(fTotal);
+            db.posCart = []; document.getElementById('posDiscount').value = "0"; renderPos(); 
+        }
+        function printInvoice(total) {
+            let html = `<div style="text-align:center; font-family:sans-serif; width:300px; margin:auto;"><img src="${db.settings.logo}" onerror="this.style.display='none'" style="height:70px; margin-bottom:10px;"><h3 style="margin:0;">${db.settings.name}</h3><p style="font-size:12px; border-bottom:1px dashed #000; padding-bottom:10px;">${new Date().toLocaleString()}</p><table style="width:100%; text-align:right; font-size:14px;"><tr><th>السلعة</th><th>كمية</th><th>السعر</th></tr>${db.posCart.map(c=>`<tr><td>${c.name}</td><td>${c.qty}</td><td>${c.price * c.qty}</td></tr>`).join('')}</table><hr style="border-top:1px dashed #000;"><h2>الإجمالي: ${total} ${db.settings.currency}</h2><p style="font-size:12px; margin-top:20px;">شكراً لزيارتكم!</p></div>`;
+            document.getElementById('print-area').innerHTML = html; window.print();
+        }
+
+        function renderFinance(tab, el) {
+            document.querySelectorAll('.nav-tabs .nav-link').forEach(l=>l.classList.remove('active')); el.classList.add('active');
+            let c = document.getElementById('finContent');
+            if(tab==='profit') c.innerHTML = `<h5>ملخص الأرباح</h5><div class="alert alert-success fs-5">الصافي: <strong>${db.sales.reduce((a,b)=>a+(b.profit||0),0).toLocaleString()} ${db.settings.currency}</strong></div>`;
+        }
+        function renderCRM(tab, el) { document.getElementById('crmContent').innerHTML = `<div class="alert alert-secondary">سيتم تفعيل قاعدة البيانات في التحديث القادم.</div>`; }
+        function renderReport(tab, el) {
+            document.querySelectorAll('.nav-tabs .nav-link').forEach(l=>l.classList.remove('active')); el.classList.add('active');
+            let data = tab==='sales'?db.sales : db.logs_activity;
+            document.getElementById('repContent').innerHTML = `<table class="table table-striped align-middle"><thead><tr><th>التاريخ</th><th>التفاصيل</th></tr></thead><tbody>${data.map(d=>`<tr><td style="width:200px;" class="small">${d.date}</td><td>${d.msg||('مبيعات: ' + d.amount)}</td></tr>`).join('') || '<tr><td colspan="2" class="text-center text-muted py-3">السجل فارغ</td></tr>'}</tbody></table>`;
+        }
+
+        function saveSystemSettings() {
+            db.settings.name = document.getElementById('setStoreName').value || 'عملاق الصحراء Informatique';
+            db.settings.logo = document.getElementById('setLogo').value || '1000114161_2.jpg';
+            db.settings.currency = document.getElementById('setCurr').value || 'دج';
+            saveDB(); showToast('تم الحفظ، جاري التحديث...'); setTimeout(() => location.reload(), 1000);
+        }
+        function backupSystem() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Emlaq_DB_${new Date().toISOString().split('T')[0]}.json`; a.click();
+        }
+        function restoreSystem(e) {
+            const file = e.target.files[0]; if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) { try { let importedDB = JSON.parse(ev.target.result); if(importedDB && importedDB.products) { db = importedDB; saveDB(); alert('نجاح!'); location.reload(); } } catch(error) { alert('خطأ في الملف'); } };
+            reader.readAsText(file);
+        }
+        function filterTable(id, val) { let table = document.getElementById(id); if(!table) return; let rows = table.getElementsByTagName('tr'); let term = val.toLowerCase(); for(let i=1; i<rows.length; i++) rows[i].style.display = rows[i].innerText.toLowerCase().includes(term) ? '' : 'none'; }
+    </script>
+</body>
+</html>
